@@ -9,6 +9,83 @@ import sys
 import time
 
 
+def cleanup_existing_processes():
+    """Kill any existing processes on ports 8000 and 8001."""
+    print("🧹 Cleaning up existing processes...")
+
+    ports = [8000, 8001]
+    for port in ports:
+        # Fast method: Use lsof directly with timeout
+        try:
+            result = subprocess.run(
+                ["lsof", "-ti", f":{port}"],
+                capture_output=True,
+                text=True,
+                timeout=2,  # 2 second timeout
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                pids = result.stdout.strip().split("\n")
+                for pid in pids:
+                    if pid.strip().isdigit():
+                        try:
+                            subprocess.run(
+                                ["kill", "-9", pid.strip()],
+                                check=True,
+                                timeout=1,
+                            )
+                            print(
+                                f"✅ Killed process {pid.strip()} on port {port}"
+                            )
+                        except (
+                            subprocess.CalledProcessError,
+                            subprocess.TimeoutExpired,
+                        ):
+                            print(f"⚠️ Could not kill process {pid.strip()}")
+            else:
+                print(f"✅ Port {port} is free")
+        except (
+            subprocess.CalledProcessError,
+            FileNotFoundError,
+            subprocess.TimeoutExpired,
+        ):
+            # Quick fallback: kill known Python server processes
+            try:
+                result = subprocess.run(
+                    ["pgrep", "-f", "api_server.py|plot_server.py"],
+                    capture_output=True,
+                    text=True,
+                    timeout=1,
+                )
+                if result.returncode == 0 and result.stdout.strip():
+                    pids = result.stdout.strip().split("\n")
+                    for pid in pids:
+                        if pid.strip().isdigit():
+                            try:
+                                subprocess.run(
+                                    ["kill", "-9", pid.strip()],
+                                    check=True,
+                                    timeout=1,
+                                )
+                                print(
+                                    f"✅ Killed Python server process {pid.strip()}"
+                                )
+                            except (
+                                subprocess.CalledProcessError,
+                                subprocess.TimeoutExpired,
+                            ):
+                                pass
+                else:
+                    print(f"✅ Port {port} appears to be free")
+            except (
+                subprocess.CalledProcessError,
+                FileNotFoundError,
+                subprocess.TimeoutExpired,
+            ):
+                print(f"✅ Port {port} appears to be free")
+
+    print("🧹 Cleanup completed\n")
+
+
 def start_api_server():
     """Start the API server in the background."""
     print("🚀 Starting API server on http://127.0.0.1:8000...")
@@ -76,22 +153,25 @@ def start_plot_server():
         return None
 
 
-def start_playground():
-    """Start the Agno playground."""
-    print("\n🎮 Starting Agno playground...")
+def start_agent_os():
+    """Start the Agno Agent OS."""
+    print("\n🎮 Starting Agno Agent OS...")
     try:
-        # Start the playground
-        subprocess.run([sys.executable, "playground.py"], check=True)
+        # Start the Agent OS
+        subprocess.run([sys.executable, "agent_os.py"], check=True)
     except subprocess.CalledProcessError as e:
-        print(f"❌ Playground failed: {e}")
+        print(f"❌ Agent OS failed: {e}")
     except KeyboardInterrupt:
-        print("\n👋 Playground stopped by user")
+        print("\n👋 Agent OS stopped by user")
 
 
 def main():
     """Main startup function."""
     print("🤖 OpenBot Startup Script")
     print("=" * 50)
+
+    # Clean up any existing processes first
+    cleanup_existing_processes()
 
     # Start API server
     api_server = start_api_server()
@@ -104,8 +184,8 @@ def main():
 
     if plot_server:
         try:
-            # Start playground (this will block)
-            start_playground()
+            # Start Agent OS (this will block)
+            start_agent_os()
         finally:
             # Clean up plot server
             print("\n🧹 Cleaning up...")
@@ -114,7 +194,7 @@ def main():
                 plot_server.wait()
                 print("✅ Plot server stopped")
     else:
-        print("❌ Cannot start playground without plot server")
+        print("❌ Cannot start Agent OS without plot server")
         sys.exit(1)
 
 

@@ -1,10 +1,13 @@
 from dotenv import load_dotenv
-from agno.knowledge.json import JSONKnowledgeBase
-from agno.document.chunking.agentic import AgenticChunking
+
+# from agno.knowledge.json import JSONKnowledgeBase
+from agno.knowledge.knowledge import Knowledge
 from agno.vectordb.lancedb import LanceDb
-from agno.embedder.ollama import OllamaEmbedder
+from agno.knowledge.embedder.ollama import OllamaEmbedder
 from agno.vectordb.search import SearchType
-from agno.storage.sqlite import SqliteStorage
+
+# from agno.storage.sqlite import SqliteStorage
+from agno.db.sqlite import SqliteDb
 from typing import List, Literal, Optional, Dict, Union
 from pydantic import BaseModel, model_validator
 from agno.agent import Agent
@@ -16,10 +19,8 @@ load_dotenv()
 
 
 # Knowledge Base ---------------------------------------------------------------
-knowledge = JSONKnowledgeBase(
-    path="knowledge",
-    num_documents=10,
-    chunking_strategy=AgenticChunking(),
+knowledge = Knowledge(
+    max_results=10,
     vector_db=LanceDb(
         uri="_db/vector",
         table_name="extractor",
@@ -30,11 +31,10 @@ knowledge = JSONKnowledgeBase(
 
 
 # Storage ----------------------------------------------------------------------
-storage = SqliteStorage(
-    table_name="sessions_extractor",
-    db_file="_db/storage/agents.db",
-    mode="agent",
-    auto_upgrade_schema=True,
+storage = SqliteDb(
+    id="extractor_db",
+    session_table="sessions_extractor",
+    db_file="_db/storage/extractor.db",
 )
 
 
@@ -82,7 +82,7 @@ class ExtractorResponse(BaseModel):
 # Agent ------------------------------------------------------------------------
 extractor = Agent(
     name="Extractor",
-    agent_id="extractor",
+    id="extractor",
     model=OpenAIChat(id="gpt-4.1-mini", temperature=0),
     description="""
         Minimal extractor for OpenDAO indicators. Accepts ONLY structured JSON.
@@ -189,6 +189,18 @@ extractor = Agent(
         - where_type mapping: neighborhood->"nbhd", borough->"borough",
         city->"city", municipality->"municipality"
         - End response immediately after JSON
+
+        ## GOAL
+        Validate and extract indicator information from KB with ALL-OR-NOTHING
+        and FULL year coverage. Return only structured JSON responses.
+
+        ## SUCCESS CRITERIA
+        - Enforces ALL-OR-NOTHING with FULL year coverage.
+        - Returns minimal fields only: code, period, coverage, group,
+          where_type, where_value.
+        - Uses code > label > semantic (score >= 0.85); tie-break picks first.
+        - Rejects invalid schema or unmapped granularity.
+        - Outputs strict JSON only.
     """,
     expected_output="""
     Either:
@@ -212,27 +224,15 @@ extractor = Agent(
     }
     JSON only.
     """,
-    goal="""
-        Validate and extract indicator information from KB with ALL-OR-NOTHING
-        and FULL year coverage. Return only structured JSON responses.
-    """,
     role="""
         Expert OpenDAO Data Validator for socio indicators.
     """,
-    success_criteria="""
-        - Enforces ALL-OR-NOTHING with FULL year coverage.
-        - Returns minimal fields only: code, period, coverage, group,
-          where_type, where_value.
-        - Uses code > label > semantic (score >= 0.85); tie-break picks first.
-        - Rejects invalid schema or unmapped granularity.
-        - Outputs strict JSON only.
-    """,
     knowledge=knowledge,
     search_knowledge=True,
-    storage=storage,
-    add_history_to_messages=False,
+    db=storage,
+    add_history_to_context=False,
     num_history_runs=0,
     read_chat_history=False,
-    response_model=ExtractorResponse,
+    output_schema=ExtractorResponse,
     use_json_mode=True,
 )

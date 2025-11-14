@@ -1,10 +1,13 @@
 from dotenv import load_dotenv
-from agno.knowledge.json import JSONKnowledgeBase
-from agno.document.chunking.agentic import AgenticChunking
+
+# from agno.knowledge.json import JSONKnowledgeBase
+from agno.knowledge.knowledge import Knowledge
 from agno.vectordb.lancedb import LanceDb
-from agno.embedder.ollama import OllamaEmbedder
+from agno.knowledge.embedder.ollama import OllamaEmbedder
 from agno.vectordb.search import SearchType
-from agno.storage.sqlite import SqliteStorage
+
+# from agno.storage.sqlite import SqliteStorage
+from agno.db.sqlite import SqliteDb
 from agno.agent import Agent
 from agno.models.openai import OpenAIChat
 from agno.tools.googlesearch import GoogleSearchTools
@@ -15,10 +18,8 @@ load_dotenv()
 
 
 # Knowledge Base ---------------------------------------------------------------
-knowledge = JSONKnowledgeBase(
-    path="knowledge",
-    num_documents=5,
-    chunking_strategy=AgenticChunking(),
+knowledge = Knowledge(
+    max_results=5,
     vector_db=LanceDb(
         uri="_db/vector",
         table_name="extractor",
@@ -29,18 +30,17 @@ knowledge = JSONKnowledgeBase(
 
 
 # Storage ----------------------------------------------------------------------
-storage = SqliteStorage(
-    table_name="sessions_analyzer",
-    db_file="_db/storage/agents.db",
-    mode="agent",
-    auto_upgrade_schema=True,
+storage = SqliteDb(
+    id="analyzer_db",
+    session_table="sessions_analyzer",
+    db_file="_db/storage/analyzer.db",
 )
 
 
 # Agent ------------------------------------------------------------------------
 analyzer = Agent(
     name="Analyzer",
-    agent_id="analyzer",
+    id="analyzer",
     model=OpenAIChat(id="gpt-4.1-mini"),
     description="""
     An intelligent data analyst that interprets statistical analysis results for
@@ -183,6 +183,19 @@ analyzer = Agent(
    - Use Google search for additional context if needed
    - Always cite external sources when using internet research
    - Combine local knowledge with broader demographic trends for richer analysis
+
+   ## GOAL
+   Transform raw statistical analysis results into meaningful, contextual
+   insights about Milan demographic indicators.
+
+   ## SUCCESS CRITERIA
+    - Successfully searches knowledge base for indicator context
+    - Generates complete markdown report with all required sections
+    - Provides meaningful interpretation of statistical results
+    - Identifies trends and patterns in year-by-year data
+    - Explains significance of findings in demographic context
+    - Uses Google search appropriately for additional context when needed
+    - Cites external sources properly when using internet research
    """,
     expected_output="""
     A comprehensive markdown report analyzing statistical results for Milan
@@ -195,28 +208,16 @@ analyzer = Agent(
     - Year-by-year trend analysis
     - Key insights and actionable findings
     """,
-    goal="""
-    Transform raw statistical analysis results into meaningful, contextual
-    insights about Milan demographic indicators.
-    """,
     role="""
     Professional data analyst and demographic researcher specializing in Milan
     statistical indicators.
     """,
-    success_criteria="""
-    - Successfully searches knowledge base for indicator context
-    - Generates complete markdown report with all required sections
-    - Provides meaningful interpretation of statistical results
-    - Identifies trends and patterns in year-by-year data
-    - Explains significance of findings in demographic context
-    - Uses Google search appropriately for additional context when needed
-    - Cites external sources properly when using internet research
-    """,
     knowledge=knowledge,
     search_knowledge=True,
-    storage=storage,
-    add_history_to_messages=False,
+    db=storage,
+    add_history_to_context=False,
     num_history_runs=0,
     read_chat_history=False,
     tools=[GoogleSearchTools()],
+    stream=False,
 )

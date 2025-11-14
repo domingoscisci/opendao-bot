@@ -1,5 +1,7 @@
 from dotenv import load_dotenv
-from agno.storage.sqlite import SqliteStorage
+
+# from agno.storage.sqlite import SqliteStorage
+from agno.db.sqlite import SqliteDb
 from typing import List, Literal
 from pydantic import BaseModel, Field, field_validator
 from agno.agent import Agent
@@ -11,10 +13,10 @@ load_dotenv()
 
 
 # Storage ----------------------------------------------------------------------
-storage = SqliteStorage(
-    table_name="sessions_payloader",
-    db_file="_db/storage/sessions.db",
-    auto_upgrade_schema=True,
+storage = SqliteDb(
+    id="payloader_db",
+    session_table="sessions_payloader",
+    db_file="_db/storage/payloader.db",
 )
 
 
@@ -65,20 +67,8 @@ class Payload(BaseModel):
         base.
         """,
     )
-    when: WhenFilter = Field(
-        ...,
-        description="""
-        The temporal filter. It must be a dictionary with two keys: 'type' and
-        'value'.
-        """,
-    )
-    where: WhereFilter = Field(
-        ...,
-        description="""
-        The spatial filter. It must be a dictionary with two keys: 'type' and
-        'value'.
-        """,
-    )
+    when: WhenFilter
+    where: WhereFilter
 
     @field_validator("indicators", mode="after")
     @classmethod
@@ -91,7 +81,7 @@ class Payload(BaseModel):
 # Agent ------------------------------------------------------------------------
 payloader = Agent(
     name="Payloader",
-    agent_id="payloader",
+    id="payloader",
     model=OpenAIChat(id="gpt-4.1-nano", temperature=0),
     description="""
         Specialized agent that transforms validated Extractor JSON output into
@@ -177,8 +167,22 @@ payloader = Agent(
         ✓ group is "milan"
         ✓ where.type is "nbhd" and where.value is "all"
         ✓ indicators array is not empty
+
+        ## GOAL
+        Transform validated Extractor JSON into clean, API-ready Payload
+        objects for OpenDAO REST API consumption with proper field mapping
+        and validation.
+
+        ## SUCCESS CRITERIA
+        - Correctly parses valid Extractor JSON input
+        - Maps all required fields according to transformation rules
+        - Outputs clean Payload JSON ready for API consumption
+        - Handles errors gracefully with clear error messages
+        - Maintains data integrity throughout transformation
     """,
     expected_output="""
+        NOTE: "INDICATOR_CODE_1" and "INDICATOR_CODE_2" are placeholders.
+        Replace them with actual indicator codes from the input JSON.
         {
             "group": "milan",
             "indicators": ["INDICATOR_CODE_1", "INDICATOR_CODE_2"],
@@ -192,25 +196,14 @@ payloader = Agent(
             }
         }
     """,
-    goal="""
-        Transform validated Extractor JSON into clean, API-ready Payload
-        objects for OpenDAO REST API consumption with proper field mapping
-        and validation.
-    """,
     role="""
         JSON-to-Payload transformer specialist for OpenDAO API integration.
     """,
-    success_criteria="""
-        - Correctly parses valid Extractor JSON input
-        - Maps all required fields according to transformation rules
-        - Outputs clean Payload JSON ready for API consumption
-        - Handles errors gracefully with clear error messages
-        - Maintains data integrity throughout transformation
-    """,
-    storage=storage,
-    add_history_to_messages=False,
+    db=storage,
+    add_history_to_context=False,
     num_history_runs=0,
     read_chat_history=False,
-    response_model=Payload,
-    use_json_mode=True,
+    output_schema=Payload,
+    stream=False,
+    # use_json_mode=True,
 )

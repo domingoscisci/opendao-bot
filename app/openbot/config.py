@@ -2,7 +2,7 @@ import tempfile
 import os
 
 # API configuration
-API_BASEURL = "http://127.0.0.1:8000/query"
+API_BASEURL = "http://127.0.0.1:8000"
 
 # Plotting configuration
 PLOT_API_ENDPOINT = "http://127.0.0.1:8001/plot/"

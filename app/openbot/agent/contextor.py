@@ -1,8 +1,12 @@
 from dotenv import load_dotenv
-from agno.knowledge.markdown import MarkdownKnowledgeBase
+
+# from agno.knowledge.markdown import MarkdownKnowledgeBase
+from agno.knowledge.knowledge import Knowledge
 from agno.vectordb.lancedb import LanceDb
-from agno.embedder.openai import OpenAIEmbedder
-from agno.storage.sqlite import SqliteStorage
+from agno.knowledge.embedder.openai import OpenAIEmbedder
+
+# from agno.storage.sqlite import SqliteStorage
+from agno.db.sqlite import SqliteDb
 from typing import List, Literal
 from pydantic import BaseModel, Field, model_validator, ValidationError
 from agno.tools import tool
@@ -15,9 +19,8 @@ load_dotenv()
 
 
 # Knowledge Base ---------------------------------------------------------------
-knowledge = MarkdownKnowledgeBase(
-    path="knowledge",
-    num_documents=5,
+knowledge = Knowledge(
+    max_results=5,
     vector_db=LanceDb(
         uri="_db/vector", table_name="contextor", embedder=OpenAIEmbedder()
     ),
@@ -25,11 +28,10 @@ knowledge = MarkdownKnowledgeBase(
 
 
 # Storage ----------------------------------------------------------------------
-storage = SqliteStorage(
-    table_name="sessions_contextor",
-    db_file="_db/storage/agents.db",
-    mode="agent",
-    auto_upgrade_schema=True,
+storage = SqliteDb(
+    id="contextor_db",
+    session_table="sessions_contextor",
+    db_file="_db/storage/contextor.db",
 )
 
 
@@ -65,7 +67,7 @@ def validate_contextor_response(
 # Agent ------------------------------------------------------------------------
 contextor = Agent(
     name="Contextor",
-    agent_id="contextor",
+    id="contextor",
     model=OpenAIChat(id="gpt-4.1-mini", temperature=0),
     description="""
         Contextor converts natural language into the JSON required by the
@@ -137,31 +139,32 @@ contextor = Agent(
         "time_range":[<int>,<int>,...]
     }
     """,
-    goal="""
+    additional_context="""
+        GOAL:
         Collect exactly the three required fields (indicators[], granularity,
         time_range[]) and output a single JSON object for the Extractor. No
         analysis, no descriptions, no sources.
+
+        SUCCESS CRITERIA:
+        - Collects all three fields via minimal clarifications (no assumptions,
+          no defaults).
+        - Calls the validation tool `validate_contextor_response` BEFORE
+          emitting any JSON.
+        - If the tool reports INVALID, asks ONE targeted correction and retries
+          validation; no partial JSON at any time.
+        - Emits exactly one JSON object (no prose/markdown) ONLY after the tool
+          reports VALID.
+        - Enforces allowed granularity values; years are integers, unique,
+          sorted ascending.
     """,
     role="""
         Natural-language-to-JSON form-filling assistant for OpenDAO. Minimal
         clarifications, strict final JSON.
     """,
-    success_criteria="""
-    - Collects all three fields via minimal clarifications (no assumptions, no
-      defaults).
-    - Calls the validation tool `validate_contextor_response` BEFORE emitting
-      any JSON.
-    - If the tool reports INVALID, asks ONE targeted correction and retries
-      validation; no partial JSON at any time.
-    - Emits exactly one JSON object (no prose/markdown) ONLY after the tool
-      reports VALID.
-    - Enforces allowed granularity values; years are integers, unique, sorted
-      ascending.
-    """,
     knowledge=knowledge,
     search_knowledge=True,
-    storage=storage,
-    add_history_to_messages=True,
+    db=storage,
+    add_history_to_context=True,
     num_history_runs=5,
     read_chat_history=True,
     tools=[validate_contextor_response],

@@ -1,8 +1,12 @@
 from dotenv import load_dotenv
-from agno.knowledge.markdown import MarkdownKnowledgeBase
+
+# from agno.knowledge.markdown import MarkdownKnowledgeBase
+from agno.knowledge.knowledge import Knowledge
 from agno.vectordb.lancedb import LanceDb
-from agno.embedder.openai import OpenAIEmbedder
-from agno.storage.sqlite import SqliteStorage
+from agno.knowledge.embedder.openai import OpenAIEmbedder
+
+# from agno.storage.sqlite import SqliteStorage
+from agno.db.sqlite import SqliteDb
 from agno.team import Team
 from agno.models.openai import OpenAIChat
 from agent.contextor import contextor
@@ -15,9 +19,8 @@ load_dotenv()
 
 
 # Knowledge Base ---------------------------------------------------------------
-knowledge = MarkdownKnowledgeBase(
-    path="knowledge",
-    num_documents=5,
+knowledge = Knowledge(
+    max_results=5,
     vector_db=LanceDb(
         uri="_db/vector", table_name="contextor", embedder=OpenAIEmbedder()
     ),
@@ -25,21 +28,19 @@ knowledge = MarkdownKnowledgeBase(
 
 
 # Storage ----------------------------------------------------------------------
-storage = SqliteStorage(
-    table_name="sessions_team",
+storage = SqliteDb(
+    id="teams_db",
+    session_table="sessions_team",
     db_file="_db/storage/teams.db",
-    mode="team",
-    auto_upgrade_schema=True,
 )
 
 
 # Team Coordinator -------------------------------------------------------------
 coordinator = Team(
     name="OpenBot Team",
-    team_id="openbot_team",
+    id="openbot_team",
     model=OpenAIChat(id="gpt-4.1-mini", temperature=0),
     members=[contextor, extractor],
-    mode="coordinate",
     description="""
         Intelligent coordinator for extracting and analyzing socio-demographic
         indicators for Milan. Manages the flow between natural language
@@ -132,6 +133,12 @@ coordinator = Team(
         - Successful execution of get_data_summary tool
         - Clear presentation of statistical analysis reports to user
         - Elegant handling of errors and data limitations
+        - Smooth coordination between Contextor and Extractor
+        - Effective resolution of ambiguities and errors
+        - Successful execution of data analysis workflow
+        - User-friendly presentation of statistical reports
+        - Proactive handling of data limitations
+        - Maintenance of conversational context
 
         ## FAILURE MANAGEMENT
         If after 3 attempts no valid results are obtained:
@@ -162,18 +169,10 @@ coordinator = Team(
         The analysis includes statistical summaries, trend analysis, and
         contextual insights for each indicator.
     """,
-    success_criteria="""
-        - Smooth coordination between Contextor and Extractor
-        - Effective resolution of ambiguities and errors
-        - Successful execution of data analysis workflow
-        - User-friendly presentation of statistical reports
-        - Proactive handling of data limitations
-        - Maintenance of conversational context
-    """,
     knowledge=knowledge,
     search_knowledge=True,
-    storage=storage,
-    add_history_to_messages=True,
+    db=storage,
+    add_history_to_context=True,
     num_history_runs=5,
     read_team_history=True,
     markdown=True,

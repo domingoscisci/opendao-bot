@@ -19,7 +19,7 @@ def save_data(payload: Payload) -> tuple[list, str]:
     issues = []
     if df.empty:
         issues.append("Empty dataset")
-    if df.isnull().values.any():
+    if df.isnull().any().any():
         issues.append("Null values found")
     if df.duplicated().any():
         issues.append("Duplicate rows found")
@@ -37,7 +37,7 @@ def fetch_data(payload: Payload, path: str) -> None:
 
     for _ in range(3):
         response = client.post("/query", json=payload.model_dump())
-
+        print(f"Fetching data... Status code: {response.status_code}")
         if response.status_code == 200:
             with open(path, "w", encoding="utf-8") as file:
                 file.write(response.text)
