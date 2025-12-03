@@ -174,7 +174,7 @@ coordinator = Team(
     db=storage,
     add_history_to_context=True,
     num_history_runs=5,
-    read_team_history=True,
+    read_chat_history=True,
     markdown=True,
     tools=[get_data_summary],
 )

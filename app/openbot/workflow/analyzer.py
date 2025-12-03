@@ -10,8 +10,7 @@ from agno.vectordb.search import SearchType
 from agno.db.sqlite import SqliteDb
 from agno.agent import Agent
 from agno.models.openai import OpenAIChat
-from agno.tools.googlesearch import GoogleSearchTools
-
+from agno.tools.duckduckgo import DuckDuckGoTools
 
 # load environment variables
 load_dotenv()
@@ -218,6 +217,6 @@ analyzer = Agent(
     add_history_to_context=False,
     num_history_runs=0,
     read_chat_history=False,
-    tools=[GoogleSearchTools()],
+    tools=[DuckDuckGoTools()],
     stream=False,
 )

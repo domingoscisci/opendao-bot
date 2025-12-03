@@ -3,8 +3,8 @@ from agno.os.config import (
     ChatConfig,
 )
 from agno.os import AgentOS
-from agent.contextor import contextor
-from agent.extractor import extractor
+from agent.contextor import contextor, knowledge as kb_contextor
+from agent.extractor import extractor, knowledge as kb_extractor
 from agent.coordinator import coordinator
 from workflow.payloader import payloader
 from workflow.analyzer import analyzer
@@ -34,6 +34,7 @@ agent_os = AgentOS(
     description="AgentOS for OpenBot, coordinating agents for socio-demographic data analysis.",
     agents=[contextor, extractor, payloader, analyzer],
     teams=[coordinator],
+    knowledge=[kb_contextor, kb_extractor],
     workflows=[dataSummaryWorkflow],
     config=agent_config,
 )
