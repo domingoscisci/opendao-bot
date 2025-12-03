@@ -38,11 +38,11 @@ async def get_plot(filename: str):
         FileResponse: The plot image file
     """
     # Validate filename format for security
-    if not filename.startswith("plot_") or not filename.endswith(".png"):
+    if not filename.startswith("plot_") or not filename.endswith(".svg"):
         raise HTTPException(
             status_code=400,
             detail="Invalid filename format. Must start with 'plot_' "
-            "and end with '.png'",
+            "and end with '.svg'",
         )
 
     # Construct the full path
@@ -56,7 +56,7 @@ async def get_plot(filename: str):
 
     # Return the file
     return FileResponse(
-        path=file_path, media_type="image/png", filename=filename
+        path=file_path, media_type="image/svg+xml", filename=filename
     )
 
 
@@ -72,7 +72,7 @@ async def list_plots():
 
     # Scan plot directory for plot files
     for filename in os.listdir(PLOT_FOLDER):
-        if filename.startswith("plot_") and filename.endswith(".png"):
+        if filename.startswith("plot_") and filename.endswith(".svg"):
             file_path = os.path.join(PLOT_FOLDER, filename)
             try:
                 stat = os.stat(file_path)
@@ -107,11 +107,11 @@ async def delete_plot(filename: str):
         dict: Confirmation message
     """
     # Validate filename format for security
-    if not filename.startswith("plot_") or not filename.endswith(".png"):
+    if not filename.startswith("plot_") or not filename.endswith(".svg"):
         raise HTTPException(
             status_code=400,
             detail="Invalid filename format. Must start with 'plot_' "
-            "and end with '.png'",
+            "and end with '.svg'",
         )
 
     # Construct the full path

@@ -65,7 +65,7 @@ def plot_trend(df, indicator) -> str:
 
     # Save figure
     os.makedirs(PLOT_FOLDER, exist_ok=True)
-    output_path = os.path.join(PLOT_FOLDER, f"plot_trend_{indicator}.png")
+    output_path = os.path.join(PLOT_FOLDER, f"plot_trend_{indicator}.svg")
     plt.savefig(output_path, dpi=150, bbox_inches="tight")
 
     # Return the API path to the saved figure

@@ -159,7 +159,7 @@ def plot_map(
 
     # Save figure
     os.makedirs(PLOT_FOLDER, exist_ok=True)
-    output_path = os.path.join(PLOT_FOLDER, f"plot_map_{indicator}.png")
+    output_path = os.path.join(PLOT_FOLDER, f"plot_map_{indicator}.svg")
     plt.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.close()
 
